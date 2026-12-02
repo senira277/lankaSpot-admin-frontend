@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+.property-location-pin {
+  background: transparent;
+  border: 0;
+}
+
+.property-location-map .leaflet-container,
+.property-location-map .leaflet-container.leaflet-grab,
+.property-location-map .leaflet-container.leaflet-dragging,
+.property-location-map .leaflet-interactive,
+.property-location-map .leaflet-marker-icon,
+.property-location-map button[aria-label^="Click to"] {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='40' viewBox='0 0 32 40'%3E%3Cpath d='M16 1C8.3 1 2 7.3 2 15c0 10.5 14 24 14 24s14-13.5 14-24C30 7.3 23.7 1 16 1Z' fill='%23ff6900' stroke='%23ffffff' stroke-width='2'/%3E%3Ccircle cx='16' cy='15' r='5' fill='%23ffffff'/%3E%3C/svg%3E") 16 38, crosshair !important;
+}
+
+.property-location-pin__outer {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 9999px 9999px 9999px 4px;
+  background: #ff6900;
+  box-shadow: 0 2px 8px rgb(0 19 50 / 35%);
+  transform: rotate(-45deg);
+}
+
+.property-location-pin__inner {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: white;
+}
+
+@layer utilities {
+  /* Keep legacy compact labels readable across every surface. */
+  .text-\[8px\] { font-size: 0.625rem; line-height: 1rem; }
+  .text-\[9px\] { font-size: 0.6875rem; line-height: 1rem; }
+  .text-\[10px\] { font-size: 0.75rem; line-height: 1.125rem; }
+  .text-\[11px\] { font-size: 0.8125rem; line-height: 1.25rem; }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.19 0.035 257);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.19 0.035 257);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.19 0.035 257);
+  --primary: oklch(0.59 0.19 45.5);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.96 0.008 250);
+  --secondary-foreground: oklch(0.24 0.035 257);
+  --muted: oklch(0.96 0.008 250);
+  --muted-foreground: oklch(0.52 0.025 257);
+  --accent: oklch(0.96 0.008 250);
+  --accent-foreground: oklch(0.24 0.035 257);
+  --destructive: oklch(0.58 0.23 27);
+  --border: oklch(0.91 0.012 250);
+  --input: oklch(0.91 0.012 250);
+  --ring: oklch(0.59 0.19 45.5);
+  --ink: #001332;
+  --orange: #fe6b00;
+  --burnt: #a04100;
+  --line: #e7e8ec;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: #faf9ff; font-family: "Plus Jakarta Sans", Arial, sans-serif; }
+button, input, select { font: inherit; }
+a { color: inherit; text-decoration: none; }
+.page-width { width: min(1248px, calc(100% - 40px)); margin-inline: auto; }
+.section-pad { padding-block: 72px; }
+.listing-image { background-size: cover; background-position: center; }

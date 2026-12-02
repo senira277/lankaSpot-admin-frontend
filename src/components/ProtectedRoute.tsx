@@ -1,0 +1,23 @@
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useAppSelector } from "@/lib/store/hooks";
+import { hasRoleForArea } from "@/lib/auth/roles";
+
+type ProtectedRouteProps = { children: ReactNode; requiredRole?: string };
+
+export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
+  const router = useRouter();
+  const { user, ready } = useAppSelector((state) => state.auth);
+  const authorized = !requiredRole || hasRoleForArea(user?.roles, requiredRole);
+
+  useEffect(() => {
+    if (ready && !user) router.replace(`/sign-in?next=${encodeURIComponent(window.location.pathname)}`);
+    else if (ready && user && !authorized) router.replace(`/unauthorized?requiredRole=${encodeURIComponent(requiredRole ?? "")}`);
+  }, [ready, user, authorized, requiredRole, router]);
+
+  if (!ready || !user) return <div className="grid min-h-screen place-items-center text-sm text-slate-500">Checking your session…</div>;
+  if (!authorized) return <div className="grid min-h-screen place-items-center text-sm text-slate-500">Checking your access…</div>;
+  return children;
+}
