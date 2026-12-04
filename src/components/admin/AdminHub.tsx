@@ -1,19 +1,17 @@
 import Link from "next/link";
 import { ArrowRight, FilePlus2, ShieldCheck } from "lucide-react";
-import { AdminHeader } from "./AdminHeader";
 import { AdminAmendLauncher } from "./AdminAmendLauncher";
 
 export function AdminHub({ amendmentsSubmitted = false }: { amendmentsSubmitted?: boolean }) {
   return (
     <div className="min-h-screen bg-[#faf9ff]">
-      <AdminHeader />
       <main className="page-width py-10 sm:py-14">
         <div className="max-w-3xl">
           <p className="text-xs font-extrabold uppercase tracking-[.12em] text-[#a04100]">
             LankaSpot operations
           </p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#001332] sm:text-4xl">
-            Admin Hub
+            Dashboard
           </h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             Create a property quote on behalf of a customer and manage the

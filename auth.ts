@@ -15,10 +15,9 @@ function requiredEnv(name: string): string {
   return value;
 }
 
-const AUTH_SECRET = requiredEnv("AUTH_SECRET");
-const AUTH_KEYCLOAK_ISSUER = requiredEnv("AUTH_KEYCLOAK_ISSUER");
-const AUTH_KEYCLOAK_ID = requiredEnv("AUTH_KEYCLOAK_ID");
-const AUTH_KEYCLOAK_SECRET = requiredEnv("AUTH_KEYCLOAK_SECRET");
+const ADMIN_AUTH_SECRET = requiredEnv("ADMIN_AUTH_SECRET");
+const ADMIN_AUTH_KEYCLOAK_ID = requiredEnv("ADMIN_AUTH_KEYCLOAK_ID");
+const ADMIN_AUTH_KEYCLOAK_ISSUER = `${requiredEnv("ADMIN_AUTH_KEYCLOAK_HOST")}${requiredEnv("ADMIN_AUTH_KEYCLOAK_PARAMS")}`;
 
 function getRealmRoles(accessToken?: string): string[] {
   if (!accessToken) return [];
@@ -43,15 +42,14 @@ async function refreshAccessToken(
 
   try {
     const response = await fetch(
-      `${AUTH_KEYCLOAK_ISSUER}/protocol/openid-connect/token`,
+      `${ADMIN_AUTH_KEYCLOAK_ISSUER}/protocol/openid-connect/token`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
         },
         body: new URLSearchParams({
-          client_id: AUTH_KEYCLOAK_ID,
-          client_secret: AUTH_KEYCLOAK_SECRET,
+          client_id: ADMIN_AUTH_KEYCLOAK_ID,
           grant_type: "refresh_token",
           refresh_token: token.refresh_token,
         }),
@@ -92,12 +90,11 @@ async function refreshAccessToken(
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Keycloak({
-      clientId: AUTH_KEYCLOAK_ID,
-      clientSecret: AUTH_KEYCLOAK_SECRET,
-      issuer: AUTH_KEYCLOAK_ISSUER,
+      clientId: ADMIN_AUTH_KEYCLOAK_ID,
+      issuer: ADMIN_AUTH_KEYCLOAK_ISSUER,
     }),
   ],
-  secret: AUTH_SECRET,
+  secret: ADMIN_AUTH_SECRET,
 
   session: {
     strategy: "jwt",

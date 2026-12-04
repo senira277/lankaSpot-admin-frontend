@@ -34,7 +34,6 @@ import type {
   SaveAdvertPropertyInfoRequest,
   UploadedAdvertMediaDTO,
 } from "@/lib/store/adminFlowTypes";
-import { AdminHeader } from "./AdminHeader";
 import { PhotoUploadStep } from "../admin-shared/wizard-steps/PhotoUploadStep";
 import { PropertyDetailsStep, toFeatureRequest } from "../admin-shared/wizard-steps/PropertyDetailsStep";
 
@@ -459,7 +458,6 @@ export function AdminAmendFlow({
 
   return (
     <div className="min-h-screen bg-[#faf9ff] pb-8">
-      <AdminHeader wizard />
       <main className="page-width py-6 sm:py-8">
         <div className="mx-auto max-w-4xl">
           <button type="button" onClick={() => router.push("/admin")} className="mb-4 inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#001332]">

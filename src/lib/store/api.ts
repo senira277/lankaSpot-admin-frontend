@@ -7,5 +7,6 @@ export const api = createApi({
     prepareHeaders: (headers) => headers,
     credentials: "include",
   }),
+  tagTypes: ["Reviewer"],
   endpoints: () => ({}),
 });

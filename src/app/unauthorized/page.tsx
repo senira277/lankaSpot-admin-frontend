@@ -10,10 +10,13 @@ type UnauthorizedPageProps = {
 export default async function UnauthorizedPage({ searchParams }: UnauthorizedPageProps) {
   const { requiredRole } = await searchParams;
   const isAdmin = requiredRole?.toUpperCase() === "ADMIN";
-  const title = "This area is for administrators";
+  const isReviewer = requiredRole?.toUpperCase() === "REVIEWER";
+  const title = isReviewer ? "This area is for reviewers" : "This area is for administrators";
   const description = isAdmin
     ? "Your account needs the ADMIN or SUPER_ADMIN role to access the Admin Hub. If you believe this is a mistake, contact LankaSpot support to review your account access."
-    : "This standalone application is restricted to ADMIN and SUPER_ADMIN accounts.";
+    : isReviewer
+      ? "Your account needs the REVIEWER role to access advertisement reviews. If you believe this is a mistake, contact LankaSpot support to review your account access."
+      : "This standalone application is restricted to authorized ADMIN, SUPER_ADMIN, and REVIEWER accounts.";
 
   return <main className="grid min-h-screen place-items-center bg-[#faf9ff] px-5 py-12">
     <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm sm:p-9">

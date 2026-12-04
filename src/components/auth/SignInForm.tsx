@@ -11,7 +11,7 @@ export function SignInForm() {
   const search = useSearchParams();
 
   const handleSignIn = () => {
-    const redirectTo = getSafeRedirectPath(search.get("next"), "/admin");
+    const redirectTo = getSafeRedirectPath(search.get("next"), "/");
 
     void signIn("keycloak", { redirectTo });
   };
@@ -29,7 +29,7 @@ export function SignInForm() {
         </div>
 
         <p className="text-xs font-extrabold tracking-[.12em] text-[#a04100]">
-          ADMIN WORKSPACE
+          SECURE WORKSPACE
         </p>
 
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">
@@ -37,7 +37,7 @@ export function SignInForm() {
         </h1>
 
         <p className="mt-2 text-sm text-slate-500">
-          Continue securely with Keycloak. Access is limited to ADMIN and SUPER_ADMIN accounts.
+          Continue securely with Keycloak. Your account role determines which workspace you can access.
         </p>
 
         <Button

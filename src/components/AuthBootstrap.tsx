@@ -12,7 +12,7 @@ type SessionWithError = {
 
 export function AuthBootstrap() {
   const pathname = usePathname();
-  const requiresSession = ["/admin"]
+  const requiresSession = ["/admin", "/reviewer", "/advertisement-search"]
     .some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
   return (

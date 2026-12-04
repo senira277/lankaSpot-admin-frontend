@@ -51,7 +51,6 @@ import { buildInvoicePreview } from "@/lib/admin-flow/invoice";
 import { startPayherePayment } from "@/lib/admin-flow/payhere";
 import { AdminCompleteStep } from "./AdminCompleteStep";
 import { AdminCustomerDetailsStep } from "./AdminCustomerDetailsStep";
-import { AdminHeader } from "./AdminHeader";
 import { AdminSummaryReviewStep } from "./AdminSummaryReviewStep";
 import { AdminWorkflowProgress } from "./AdminWorkflowProgress";
 
@@ -501,7 +500,6 @@ export function AdminQuoteWizard() {
 
   return (
     <div className="min-h-screen bg-[#faf9ff] pb-6">
-      <AdminHeader wizard />
       {step < 6 && (
         <AdminWorkflowProgress
           step={step}

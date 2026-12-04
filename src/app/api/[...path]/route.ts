@@ -1,7 +1,7 @@
 import { auth } from "../../../../auth";
 import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_ROLE, hasRoleForArea } from "@/lib/auth/roles";
+import { ADMIN_ROLE, REVIEWER_ROLE, hasRoleForArea } from "@/lib/auth/roles";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -9,20 +9,27 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const { path } = await context.params;
   const backendPath = path[0] === "api" ? path.slice(1) : path;
   const isAdminRequest = backendPath[0] === "admin";
+  const isReviewerRequest = backendPath[0] === "reviewer";
   const isOpenRetrievalRequest = backendPath[0] === "open-retrievals";
 
-  if (!isAdminRequest && !isOpenRetrievalRequest) {
+  if (!isAdminRequest && !isReviewerRequest && !isOpenRetrievalRequest) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   if (isOpenRetrievalRequest && request.method !== "GET") {
     return NextResponse.json({ error: "Method not allowed" }, { status: 405 });
   }
 
-  if (isAdminRequest) {
+  if (isAdminRequest || isReviewerRequest) {
     const session = await auth();
-    if (!hasRoleForArea(session?.user?.roles, ADMIN_ROLE)) {
+    const requiredRole = isReviewerRequest ? REVIEWER_ROLE : ADMIN_ROLE;
+    if (!hasRoleForArea(session?.user?.roles, requiredRole)) {
       return NextResponse.json(
-        { error: "Forbidden", message: "The ADMIN or SUPER_ADMIN role is required." },
+        {
+          error: "Forbidden",
+          message: isReviewerRequest
+            ? "The REVIEWER role is required."
+            : "The ADMIN or SUPER_ADMIN role is required.",
+        },
         { status: 403 },
       );
     }
@@ -56,8 +63,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("content-type", contentType);
 
-  if (isAdminRequest) {
-    const token = await getToken({ req: request, secret: process.env.AUTH_SECRET });
+  if (isAdminRequest || isReviewerRequest) {
+    const token = await getToken({ req: request, secret: process.env.ADMIN_AUTH_SECRET });
     const accessToken = token?.access_token;
     if (typeof accessToken !== "string" || !accessToken) {
       return NextResponse.json(
@@ -77,7 +84,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
       cache: "no-store",
     });
   } catch (error) {
-    console.error("Admin backend proxy request failed:", error);
+    console.error("Protected backend proxy request failed:", error);
     return NextResponse.json(
       { error: "The backend API could not be reached." },
       { status: 502 },
