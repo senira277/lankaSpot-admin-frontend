@@ -47,7 +47,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   let target: URL;
   try {
     target = new URL(
-      `${backendBase}/api/v1/${backendPath.map((segment) => encodeURIComponent(segment)).join("/")}`,
+      `${backendBase}/${backendPath.map((segment) => encodeURIComponent(segment)).join("/")}`,
     );
   } catch {
     return NextResponse.json(

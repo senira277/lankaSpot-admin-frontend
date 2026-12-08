@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, FilePlus2, ShieldCheck } from "lucide-react";
 import { AdminAmendLauncher } from "./AdminAmendLauncher";
+import { AdminLoadQuote } from "./AdminLoadQuote";
 
 export function AdminHub({ amendmentsSubmitted = false }: { amendmentsSubmitted?: boolean }) {
   return (
@@ -24,6 +25,8 @@ export function AdminHub({ amendmentsSubmitted = false }: { amendmentsSubmitted?
             Advertisement amendments were submitted successfully.
           </p>
         )}
+
+        <AdminLoadQuote />
 
         <section className="mt-8 grid gap-4 md:grid-cols-2">
           <Link

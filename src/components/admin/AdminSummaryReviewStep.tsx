@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { MapPin } from "lucide-react";
 import { LocalLoader } from "@/components/ui/Loader";
 import type { AdQuote } from "@/lib/admin-flow/types";
+import type { Feature } from "@/lib/admin-flow/types";
 import { quoteToListingPreview } from "@/lib/admin-flow/listingPreview";
 import { isWithinSriLankaCoordinates } from "@/lib/admin-flow/propertyLocation";
 import type { UploadedAdvertMediaDTO } from "@/lib/store/adminFlowTypes";
@@ -24,6 +25,7 @@ export function AdminSummaryReviewStep({
   customer,
   savedMedia,
   photoPreviews,
+  availableFeatures,
   onEdit,
   onEditLocation,
 }: {
@@ -31,6 +33,7 @@ export function AdminSummaryReviewStep({
   customer: AdminCustomerDetails;
   savedMedia: UploadedAdvertMediaDTO[];
   photoPreviews: string[];
+  availableFeatures: Feature[];
   onEdit: (step: 1 | 2) => void;
   onEditLocation: () => void;
 }) {
@@ -39,8 +42,8 @@ export function AdminSummaryReviewStep({
       .filter((media) => media.mediaType === "IMAGE" && !["REQUESTED_DELETION", "REJECTED"].includes(media.mediaStatus))
       .sort((left, right) => Number(right.primary) - Number(left.primary) || left.sortOrder - right.sortOrder)
       .map((media) => media.url);
-    return quoteToListingPreview(quote, savedPhotos.length ? savedPhotos : photoPreviews);
-  }, [photoPreviews, quote, savedMedia]);
+    return quoteToListingPreview(quote, savedPhotos.length ? savedPhotos : photoPreviews, availableFeatures);
+  }, [availableFeatures, photoPreviews, quote, savedMedia]);
 
   const pinLatitude = typeof quote.latitude === "number" ? quote.latitude : null;
   const pinLongitude = typeof quote.longitude === "number" ? quote.longitude : null;
@@ -78,7 +81,7 @@ export function AdminSummaryReviewStep({
               {[
                 ["Name", customer.customerName],
                 ["Email", customer.customerEmail],
-                ["Phone", customer.customerPhoneNumber],
+                ["Phone", customer.customerPhoneNumber.filter(Boolean).join(", ")],
               ].map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{label}</dt>

@@ -138,13 +138,16 @@ export type GetAdvertQuoteResponseData = {
   quote: AdminQuoteDTO;
   media: MediaDefDTO[];
   features: AdQuoteFeatureDTO[];
+  lastCompletedStep?: number;
+  customerDetails: AdminCustomerDetails;
 };
 export type GetAdvertQuoteResponse = LankaspotResponse<GetAdvertQuoteResponseData>;
 export type GetResumeAdvertQuoteResponse = LankaspotResponse<{
-  quote: AdminQuoteDTO;
-  media?: MediaDefDTO[];
-  features?: AdQuoteFeatureDTO[];
-  lastCompletedStep: number;
+  quote: QuoteDTO;
+  media: MediaDefDTO[];
+  features: AdQuoteFeatureDTO[];
+  lastCompletedStep: number | null;
+  customerDetails: AdminCustomerDetails;
 } | null>;
 
 export type AppliedDiscount = { code: string; percentage: number };
@@ -169,7 +172,7 @@ export type GetFunctionalGroupsResponse = LankaspotResponse<{
 export type AdminCustomerDetails = {
   customerName: string;
   customerEmail: string;
-  customerPhoneNumber: string;
+  customerPhoneNumber: string[];
 };
 export type SaveAdminPropertyInfoRequest = SaveAdvertPropertyInfoRequest &
   AdminCustomerDetails;

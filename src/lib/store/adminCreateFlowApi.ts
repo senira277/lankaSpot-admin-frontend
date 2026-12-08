@@ -26,8 +26,23 @@ import type {
 
 export type { AdminCustomerDetails, SaveAdminPropertyInfoRequest } from "./adminFlowTypes";
 
+export type AdminCustomerLookupDTO = {
+  customerName: string;
+  customerEmail: string;
+  customerPhoneNumber: string[];
+};
+export type AdminCustomerLookupResponse = LankaspotResponse<{
+  customerInfoList: AdminCustomerLookupDTO[];
+}>;
+
 export const adminCreateFlowApi = api.injectEndpoints({
   endpoints: (builder) => ({
+    getAdminCustomerByEmail: builder.query<AdminCustomerLookupResponse, string>({
+      query: (email) => ({
+        url: "/admin/get-customer-by-email",
+        params: { email },
+      }),
+    }),
     checkAdminPaymentStatus: builder.query<LankaspotResponse<boolean>, string>({
       query: (orderId) => ({
         url: `/admin/check-payment-status/${encodeURIComponent(orderId)}`,
@@ -75,8 +90,11 @@ export const adminCreateFlowApi = api.injectEndpoints({
       }),
     }),
 
-    getAdminResumeQuote: builder.query<GetResumeAdvertQuoteResponse, void>({
-      query: () => ({ url: "/admin/get-resume-quote" }),
+    getAdminResumeQuote: builder.query<GetResumeAdvertQuoteResponse, number>({
+      query: (quoteRef) => ({
+        url: "/admin/get-resume-quote",
+        params: { quoteRef },
+      }),
     }),
 
     uploadAdminAdvertMedia: builder.mutation<
@@ -157,7 +175,9 @@ export const adminCreateFlowApi = api.injectEndpoints({
 });
 
 export const {
+  useLazyGetAdminCustomerByEmailQuery,
   useLazyCheckAdminPaymentStatusQuery,
+  useLazyGetAdminQuoteWithMediaQuery,
   useStartAdminPayhereCheckoutMutation,
   useValidateAdminDiscountCodeMutation,
   useSaveAdminPropertyInfoMutation,
@@ -169,6 +189,7 @@ export const {
   useReviewAdminQuoteMutation,
   useGetAdminSubscriptionPlansQuery,
   useGetAdminAdvertisementTiersQuery,
+  useLazyGetAdminQuotePlanSelectionQuery,
   useGetAdminQuotePlanSelectionQuery,
   useSelectAdminAdvertPlanMutation,
 } = adminCreateFlowApi;

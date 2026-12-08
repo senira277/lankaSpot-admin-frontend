@@ -1,4 +1,4 @@
-import type { AdQuote, AdQuoteFeatureDTO, FunctionalGroupDTO } from "@/lib/admin-flow/types";
+import type { AdQuote, AdQuoteFeatureDTO, Feature, FunctionalGroupDTO } from "@/lib/admin-flow/types";
 import type { GetAdvertQuoteResponseData } from "@/lib/store/adminFlowTypes";
 
 export type ListingPreviewData = {
@@ -61,7 +61,8 @@ export function toListingPreview(
 // Local form state -> preview model (for screens that haven't saved to the backend yet).
 export function quoteToListingPreview(
   quote: AdQuote,
-  photoUrls: string[] = []
+  photoUrls: string[] = [],
+  featureDefinitions: Feature[] = [],
 ): ListingPreviewData {
   const urls = photoUrls.length
     ? photoUrls
@@ -82,11 +83,17 @@ export function quoteToListingPreview(
     town: quote.town,
     nearestLandmark: quote.nearestLandmark,
     photoUrls: urls,
-    features: quote.features.map(({ featureId, value }) => ({
-      id: featureId,
-      name: `Feature ${featureId}`,
-      value,
-    })),
+    features: quote.features.map(({ featureId, value }) => {
+      const definition = featureDefinitions.find((feature) => feature.id === featureId);
+      return {
+        id: featureId,
+        name: definition?.name ?? `Feature ${featureId}`,
+        icon: definition?.icon,
+        slug: definition?.slug,
+        unit: definition?.unit,
+        value,
+      };
+    }),
     aiGenerated: quote.aiGenerated,
     trustScore: quote.trustScore,
   };
