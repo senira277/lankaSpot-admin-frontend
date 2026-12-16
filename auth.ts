@@ -3,6 +3,7 @@ import Keycloak from "next-auth/providers/keycloak";
 
 type KeycloakToken = {
   access_token?: string;
+  id_token?: string;
   expires_at?: number;
   refresh_token?: string;
   error?: "RefreshTokenError";
@@ -27,7 +28,9 @@ function getRealmRoles(accessToken?: string): string[] {
       Buffer.from(accessToken.split(".")[1], "base64url").toString("utf8")
     );
 
-    return payload.realm_access?.roles ?? [];
+    const realmRoles = payload.realm_access?.roles ?? [];
+    const clientRoles = payload.resource_access?.[ADMIN_AUTH_KEYCLOAK_ID]?.roles ?? [];
+    return [...new Set([...realmRoles, ...clientRoles])];
   } catch {
     return [];
   }
@@ -115,6 +118,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return {
           ...keycloakToken,
           access_token: account.access_token,
+          id_token: account.id_token,
           expires_at: account.expires_at,
           refresh_token: account.refresh_token,
           roles: getRealmRoles(account.access_token),

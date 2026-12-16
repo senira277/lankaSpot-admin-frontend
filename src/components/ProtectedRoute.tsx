@@ -26,8 +26,8 @@ export function ProtectedRoute({
 
   useEffect(() => {
     if (ready && !user) router.replace(`/sign-in?next=${encodeURIComponent(window.location.pathname)}`);
-    else if (ready && user && !authorized) router.replace("/unauthorized");
-  }, [ready, user, authorized, router]);
+    else if (ready && user && !authorized) window.location.replace("/api/logout?reason=unauthorized");
+  }, [ready, user, authorized, requiredRole, requiredAnyRole, router]);
 
   if (!ready || !user) return <div className="grid min-h-screen place-items-center text-sm text-slate-500">Checking your session…</div>;
   if (!authorized) return <div className="grid min-h-screen place-items-center text-sm text-slate-500">Checking your access…</div>;

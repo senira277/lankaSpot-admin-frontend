@@ -171,6 +171,7 @@ export function AdminQuoteWizard() {
     error: string;
   }>({ loading: false, searchedEmail: "", results: [], error: "" });
   const [customerNoResultPrefix, setCustomerNoResultPrefix] = useState("");
+  const [customerValidationAttempted, setCustomerValidationAttempted] = useState(false);
   const [step, setStep] = useState(0);
   const [quoteRef, setQuoteRef] = useState<number | null>(null);
   const [resumeQuoteRef, setResumeQuoteRef] = useState<number | null>(null);
@@ -561,6 +562,7 @@ export function AdminQuoteWizard() {
     setAdvanceError("");
     try {
       if (step === 0) {
+        setCustomerValidationAttempted(true);
         if (selectedExistingCustomerIndex !== null && customerLookup.results.length > selectedExistingCustomerIndex) {
           // The existing account details were copied into the customer form on selection.
         } else if (!isValidCustomer(customer)) {
@@ -763,6 +765,7 @@ export function AdminQuoteWizard() {
                 customer={customer}
                 lookup={customerLookup}
                 selectedIndex={selectedExistingCustomerIndex}
+                validationAttempted={customerValidationAttempted}
                 onSelectExisting={(result, index) => {
                   skipNextCustomerEmailLookup.current = true;
                   setCustomer({

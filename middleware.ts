@@ -28,8 +28,7 @@ export default auth((request) => {
     : hasRoleForArea(roles, requiredRole ?? ADMIN_ROLE);
 
   if (!authorized) {
-    const destination = new URL("/unauthorized", request.url);
-    if (requiredRole) destination.searchParams.set("requiredRole", requiredRole);
+    const destination = new URL("/api/logout?reason=unauthorized", request.url);
     return NextResponse.redirect(destination);
   }
 });

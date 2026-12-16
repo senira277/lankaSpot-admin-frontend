@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LocalLoader } from "@/components/ui/Loader";
 import type { AdminCustomerDetails } from "@/lib/store/adminCreateFlowApi";
 import type { AdminCustomerLookupDTO } from "@/lib/store/adminCreateFlowApi";
 
@@ -18,19 +20,22 @@ export function AdminCustomerDetailsStep({
   lookup,
   selectedIndex,
   onSelectExisting,
+  validationAttempted,
 }: {
   customer: AdminCustomerDetails;
   onChange: (patch: Partial<AdminCustomerDetails>) => void;
   lookup: { loading: boolean; searchedEmail: string; results: AdminCustomerLookupDTO[]; error: string };
   selectedIndex: number | null;
   onSelectExisting: (customer: AdminCustomerLookupDTO, index: number) => void;
+  validationAttempted: boolean;
 }) {
-  const hasEmail = customer.customerEmail.trim().length >= 3;
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const results = lookup.searchedEmail === customer.customerEmail.trim().toLowerCase() ? lookup.results : [];
   const showManualFields = results.length === 0 && !lookup.loading && (
     lookup.searchedEmail === customer.customerEmail.trim().toLowerCase() || Boolean(lookup.error)
   );
-  const emailInvalid = showManualFields && customer.customerEmail.length > 0 && !isValidEmail(customer.customerEmail);
+  const emailInvalid = (touched.email || validationAttempted) && !isValidEmail(customer.customerEmail);
+  const showNameError = (touched.name || validationAttempted) && !customer.customerName.trim();
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
@@ -44,29 +49,30 @@ export function AdminCustomerDetailsStep({
         <Label htmlFor="admin-customerEmail" className="text-xs font-extrabold text-[#182c49]">
           Email address<span className="ml-1 text-[#ff6900]">*</span>
         </Label>
-        <Input
-          id="admin-customerEmail"
-          name="customerEmail"
-          type="email"
-          autoComplete="email"
-          required
-          value={customer.customerEmail}
-          onChange={(event) => onChange({ customerEmail: event.target.value, customerName: "", customerPhoneNumber: ["", ""] })}
-          placeholder="name@example.com"
-          className={`mt-2 h-11 border-slate-200 bg-white text-sm ${emailInvalid ? "border-rose-500 focus-visible:ring-rose-200" : ""}`}
-          aria-invalid={emailInvalid}
-          aria-describedby="admin-customer-lookup-status"
-        />
-        <p id="admin-customer-lookup-status" role="status" aria-live="polite" className="mt-2 min-h-4 text-xs text-slate-500">
-          {hasEmail && lookup.loading
-            ? "Searching for an existing account…"
-            : showManualFields && !lookup.error
-              ? "No matching account found. Enter the customer's details below."
-              : ""}
-        </p>
+        <div className="relative">
+          <Input
+            id="admin-customerEmail"
+            name="customerEmail"
+            type="email"
+            autoComplete="email"
+            required
+            value={customer.customerEmail}
+            onChange={(event) => onChange({ customerEmail: event.target.value, customerName: "", customerPhoneNumber: ["", ""] })}
+            placeholder="name@example.com"
+            className={`mt-2 h-11 border-slate-200 bg-white text-sm ${emailInvalid ? "border-rose-500 focus-visible:ring-rose-200" : ""}`}
+            aria-invalid={emailInvalid}
+            onBlur={() => setTouched((current) => ({ ...current, email: true }))}
+          />
+          {lookup.loading && (
+            <div role="status" aria-live="polite" className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg">
+              <LocalLoader size="sm" className="min-h-0 py-3" />
+              <span className="sr-only">Searching for customer</span>
+            </div>
+          )}
+        </div>
       </div>
 
-      {emailInvalid && <p className="-mt-2 text-xs text-rose-700">Enter a valid email address, such as name@example.com.</p>}
+      {emailInvalid && <p className="mt-1 text-xs text-rose-700">Enter a valid email address, such as name@example.com.</p>}
 
       {results.map((result, index) => {
         const isSelected = selectedIndex === index;
@@ -105,27 +111,35 @@ export function AdminCustomerDetailsStep({
           <div>
             <Label htmlFor="admin-customerName" className="text-xs font-extrabold text-[#182c49]">Customer name<span className="ml-1 text-[#ff6900]">*</span></Label>
             <Input id="admin-customerName" name="customerName" autoComplete="name" required value={customer.customerName}
-              aria-invalid={!customer.customerName.trim()}
-              onChange={(event) => onChange({ customerName: event.target.value })} placeholder="Enter the customer's full name" className="mt-2 h-11 border-slate-200 bg-white text-sm" />
-            {!customer.customerName.trim() && <p className="mt-1 text-xs text-rose-700">Customer name is required.</p>}
+              aria-invalid={showNameError}
+              onBlur={() => setTouched((current) => ({ ...current, name: true }))}
+              onChange={(event) => onChange({ customerName: event.target.value })} placeholder="Enter the customer's full name" className={`mt-2 h-11 border-slate-200 bg-white text-sm ${showNameError ? "border-rose-500 focus-visible:ring-rose-200" : ""}`} />
+            {showNameError && <p className="mt-1 text-xs text-rose-700">Customer name is required.</p>}
           </div>
-          {[0, 1].map((index) => (
-            <div key={index}>
-              <Label htmlFor={`admin-customerPhoneNumber-${index + 1}`} className="text-xs font-extrabold text-[#182c49]">
-                Phone number {index + 1}{index === 0 && <span className="ml-1 text-[#ff6900]">*</span>}
-              </Label>
-              <Input id={`admin-customerPhoneNumber-${index + 1}`} name={`customerPhoneNumber-${index + 1}`} type="tel" autoComplete="tel" required={index === 0} value={customer.customerPhoneNumber[index] ?? ""}
-                aria-invalid={Boolean(customer.customerPhoneNumber[index]) && !isValidPhone(customer.customerPhoneNumber[index])}
-                onChange={(event) => onChange({ customerPhoneNumber: customer.customerPhoneNumber.map((phoneNumber, phoneIndex) => phoneIndex === index ? event.target.value : phoneNumber) })}
-                placeholder="+94 77 123 4567" className="mt-2 h-11 border-slate-200 bg-white text-sm" />
-              {customer.customerPhoneNumber[index] && !isValidPhone(customer.customerPhoneNumber[index]) && (
-                <p className="mt-1 text-xs text-rose-700">Enter a phone number containing 7 to 15 digits.</p>
-              )}
-              {index === 0 && !customer.customerPhoneNumber[index]?.trim() && (
-                <p className="mt-1 text-xs text-rose-700">Primary phone number is required.</p>
-              )}
-            </div>
-          ))}
+          {[0, 1].map((index) => {
+            const phone = customer.customerPhoneNumber[index] ?? "";
+            const phoneInvalid = Boolean(phone.trim()) && !isValidPhone(phone);
+            const phoneRequiredMissing = index === 0 && !phone.trim();
+            const showPhoneError = (touched[`phone-${index}`] || validationAttempted) && (phoneInvalid || phoneRequiredMissing);
+            return (
+              <div key={index}>
+                <Label htmlFor={`admin-customerPhoneNumber-${index + 1}`} className="text-xs font-extrabold text-[#182c49]">
+                  Phone number {index + 1}{index === 0 && <span className="ml-1 text-[#ff6900]">*</span>}
+                </Label>
+                <Input id={`admin-customerPhoneNumber-${index + 1}`} name={`customerPhoneNumber-${index + 1}`} type="tel" autoComplete="tel" required={index === 0} value={phone}
+                  aria-invalid={showPhoneError}
+                  onBlur={() => setTouched((current) => ({ ...current, [`phone-${index}`]: true }))}
+                  onChange={(event) => onChange({ customerPhoneNumber: customer.customerPhoneNumber.map((phoneNumber, phoneIndex) => phoneIndex === index ? event.target.value : phoneNumber) })}
+                  placeholder="+94 77 123 4567" className={`mt-2 h-11 border-slate-200 bg-white text-sm ${showPhoneError ? "border-rose-500 focus-visible:ring-rose-200" : ""}`} />
+                {showPhoneError && phoneInvalid && (
+                  <p className="mt-1 text-xs text-rose-700">Enter a phone number containing 7 to 15 digits.</p>
+                )}
+                {showPhoneError && phoneRequiredMissing && (
+                  <p className="mt-1 text-xs text-rose-700">Primary phone number is required.</p>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 

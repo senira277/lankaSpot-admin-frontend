@@ -8,8 +8,7 @@ export default async function Page() {
 
   if (hasRoleForArea(roles, REVIEWER_ROLE)) redirect("/reviewer");
   if (hasRoleForArea(roles, ADMIN_ROLE)) redirect("/admin");
-  if (session?.user) redirect("/unauthorized");
+  if (session?.user) redirect("/api/logout?reason=unauthorized");
 
-  // The admin route middleware preserves the sign-in flow for unauthenticated users.
-  redirect("/admin");
+  redirect("/sign-in");
 }

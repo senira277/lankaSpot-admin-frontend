@@ -111,7 +111,7 @@ export function AdminSummaryReviewStep({
               </button>
             </div>
             {hasPrivatePin && pinLatitude !== null && pinLongitude !== null && (
-              <div className="mt-3 overflow-hidden rounded-xl border border-slate-200">
+              <div className="relative z-0 isolate mt-3 overflow-hidden rounded-xl border border-slate-200">
                 <PropertyLocationMap
                   latitude={pinLatitude}
                   longitude={pinLongitude}
