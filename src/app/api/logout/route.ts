@@ -4,13 +4,18 @@ import { getToken } from "next-auth/jwt";
 type LogoutToken = { id_token?: string };
 
 function clearSessionCookies(request: NextRequest, response: NextResponse) {
-  const sessionCookieNames = request.cookies
+  const authCookieNames = request.cookies
     .getAll()
     .map(({ name }) => name)
-    .filter((name) => /^(?:__Secure-|__Host-)?(?:authjs|next-auth)\.session-token(?:\.\d+)?$/.test(name));
+    .filter((name) => /^(?:__Secure-|__Host-)?(?:authjs|next-auth)\./.test(name));
 
-  for (const name of sessionCookieNames) {
-    response.cookies.set(name, "", { expires: new Date(0), path: "/" });
+  for (const name of authCookieNames) {
+    response.cookies.set(name, "", {
+      expires: new Date(0),
+      maxAge: 0,
+      path: "/",
+      secure: name.startsWith("__Secure-") || name.startsWith("__Host-"),
+    });
   }
   return response;
 }

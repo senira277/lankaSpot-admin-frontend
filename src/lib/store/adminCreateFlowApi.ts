@@ -6,8 +6,6 @@ import type {
   GetResumeAdvertQuoteResponse,
   GetSubscriptionPlansResponse,
   LankaspotResponse,
-  PayhereCheckoutRequest,
-  PayhereCheckoutResponse,
   RemoveAdvertMediaRequest,
   RemoveAdvertMediaResponse,
   ReviewAdvertQuoteRequest,
@@ -22,6 +20,8 @@ import type {
   ValidateDiscountCodeRequest,
   ValidateDiscountCodeResponse,
   SaveAdminPropertyInfoRequest,
+  CheckoutRequest,
+  CheckoutResponse,
 } from "./adminFlowTypes";
 
 export type { AdminCustomerDetails, SaveAdminPropertyInfoRequest } from "./adminFlowTypes";
@@ -50,9 +50,9 @@ export const adminCreateFlowApi = api.injectEndpoints({
       }),
     }),
 
-    startAdminPayhereCheckout: builder.mutation<
-      PayhereCheckoutResponse,
-      PayhereCheckoutRequest
+    startAdminCheckout: builder.mutation<
+      CheckoutResponse,
+      CheckoutRequest
     >({
       query: (body) => ({
         url: "/admin/register-payment",
@@ -178,7 +178,7 @@ export const {
   useLazyGetAdminCustomerByEmailQuery,
   useLazyCheckAdminPaymentStatusQuery,
   useLazyGetAdminQuoteWithMediaQuery,
-  useStartAdminPayhereCheckoutMutation,
+  useStartAdminCheckoutMutation,
   useValidateAdminDiscountCodeMutation,
   useSaveAdminPropertyInfoMutation,
   useGetAdminQuoteWithMediaQuery,

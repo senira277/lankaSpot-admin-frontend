@@ -31,7 +31,7 @@ import {
   useSaveAdminPropertyInfoMutation,
   useSelectAdminAdvertPlanMutation,
   useSetAdminPrimaryAdvertMediaMutation,
-  useStartAdminPayhereCheckoutMutation,
+  useStartAdminCheckoutMutation,
   useUploadAdminAdvertMediaMutation,
   useValidateAdminDiscountCodeMutation,
   useLazyGetAdminCustomerByEmailQuery,
@@ -54,7 +54,6 @@ import { PhotoUploadStep } from "@/components/admin-shared/wizard-steps/PhotoUpl
 import { PlanSelectionStep } from "@/components/admin-shared/wizard-steps/PlanSelectionStep";
 import { PropertyDetailsStep } from "@/components/admin-shared/wizard-steps/PropertyDetailsStep";
 import { buildInvoicePreview } from "@/lib/admin-flow/invoice";
-import { startPayherePayment } from "@/lib/admin-flow/payhere";
 import { AdminCompleteStep } from "./AdminCompleteStep";
 import { AdminCustomerDetailsStep } from "./AdminCustomerDetailsStep";
 import { AdminSummaryReviewStep } from "./AdminSummaryReviewStep";
@@ -186,8 +185,9 @@ export function AdminQuoteWizard() {
   const [advanceError, setAdvanceError] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
   const [appliedDiscount, setAppliedDiscount] = useState<AppliedDiscount | null>(null);
+  const [bankTransferOrderId, setBankTransferOrderId] = useState<string | null>(null);
   const [paidOrderId, setPaidOrderId] = useState("");
-  const [redirecting, setRedirecting] = useState(false);
+  const [processingBankTransfer, setProcessingBankTransfer] = useState(false);
 
   const [savePropertyInfo, propertyInfoState] = useSaveAdminPropertyInfoMutation();
   const [uploadMedia, mediaState] = useUploadAdminAdvertMediaMutation();
@@ -196,7 +196,7 @@ export function AdminQuoteWizard() {
   const [removeMedia] = useRemoveAdminAdvertMediaMutation();
   const [setPrimaryMedia] = useSetAdminPrimaryAdvertMediaMutation();
   const [validateDiscountCode] = useValidateAdminDiscountCodeMutation();
-  const [startCheckout, checkoutState] = useStartAdminPayhereCheckoutMutation();
+  const [startCheckout] = useStartAdminCheckoutMutation();
   const [checkPaymentStatus] = useLazyCheckAdminPaymentStatusQuery();
   const [lookupCustomer] = useLazyGetAdminCustomerByEmailQuery();
   const [loadQuoteWithMedia] = useLazyGetAdminQuoteWithMediaQuery();
@@ -389,14 +389,6 @@ export function AdminQuoteWizard() {
     if (popular) setQuote((current) => current.selectedPlanId === undefined ? { ...current, selectedPlanId: popular.id } : current);
   }, [plans, plansLoading, quote.selectedPlanId]);
 
-  useEffect(() => {
-    const resetRedirecting = (event: PageTransitionEvent) => {
-      if (event.persisted) setRedirecting(false);
-    };
-    window.addEventListener("pageshow", resetRedirecting);
-    return () => window.removeEventListener("pageshow", resetRedirecting);
-  }, []);
-
   function goToStep(nextStep: number) {
     setStep(Math.min(6, Math.max(0, nextStep)));
     setAdvanceError("");
@@ -494,67 +486,53 @@ export function AdminQuoteWizard() {
   }
 
   async function verifyPayment(orderId: string) {
-    setCheckoutError("");
-    try {
-      for (let attempt = 0; attempt < 8; attempt += 1) {
+    let lastError: unknown = new Error("Payment could not be confirmed.");
+    for (let attempt = 0; attempt <= 3; attempt += 1) {
+      try {
         const response = await checkPaymentStatus(orderId, false).unwrap();
         requireSuccessfulResponse(response, "Payment status could not be verified.");
-        if (response.data === true) {
-          setPaidOrderId(orderId);
-          goToStep(6);
-          return;
-        }
-        if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (response.data === true) return;
+        lastError = new Error("Payment could not be confirmed.");
+      } catch (error) {
+        lastError = error;
       }
-      setRedirecting(false);
-      setCheckoutError("Payment failed or could not be confirmed. Please try again.");
-    } catch (error) {
-      setRedirecting(false);
-      setCheckoutError(readErrorMessage(error, "Unable to verify your payment. Please try again."));
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 1000));
     }
+    throw lastError;
   }
 
-  async function submitCheckout() {
+  async function submitBankTransfer() {
     setCheckoutError("");
-    if (!quoteRef || !selectedPlan) {
-      setCheckoutError("Please choose an advertising plan before checkout.");
-      return;
-    }
+    setProcessingBankTransfer(true);
+    let orderId = bankTransferOrderId;
     try {
-      const response = await startCheckout({
-        quoteRef,
-        discountCode: appliedDiscount?.code,
-      }).unwrap();
-      requireSuccessfulResponse(response, "Checkout details could not be created.");
-      const checkout = response.data;
-      if (!checkout) throw new Error("Checkout details were not returned.");
-      const orderId = checkout.fields.order_id;
-      if (!orderId) throw new Error("The payment order reference was not returned.");
-      setRedirecting(true);
-      const sandbox = new URL(checkout.actionUrl).hostname === "sandbox.payhere.lk";
-      await startPayherePayment(
-        { sandbox, fields: checkout.fields },
-        {
-          onCompleted: (completedOrderId) => {
-            setRedirecting(true);
-            void verifyPayment(completedOrderId || orderId);
-          },
-          onDismissed: () => {
-            setRedirecting(true);
-            void verifyPayment(orderId);
-          },
-          onError: (message) => {
-            setRedirecting(false);
-            setCheckoutError(message);
-          },
-        },
-      );
+      if (!orderId) {
+        if (!quoteRef || !selectedPlan) {
+          throw new Error("Please choose an advertising plan before registering a bank transfer.");
+        }
+        const response = await startCheckout({
+          quoteRef,
+          discountCode: appliedDiscount?.code,
+        }).unwrap();
+        requireSuccessfulResponse(response, "Checkout details could not be created.");
+        orderId =
+          typeof response.data?.orderId === "string" ? response.data.orderId.trim() : "";
+        if (!orderId) throw new Error("The bank transfer order reference was not returned.");
+        setBankTransferOrderId(orderId);
+      }
+
+      await verifyPayment(orderId);
+      setPaidOrderId(orderId);
+      goToStep(6);
     } catch (error) {
-      setRedirecting(false);
       setCheckoutError(readErrorMessage(
         error,
-        "We couldn’t start secure checkout. Please try again or contact support.",
+        orderId
+          ? "Payment could not be confirmed. Please check the payment status again."
+          : "We couldn’t register the bank transfer. Please try again or contact support.",
       ));
+    } finally {
+      setProcessingBankTransfer(false);
     }
   }
 
@@ -645,18 +623,23 @@ export function AdminQuoteWizard() {
     setQuote(initialAdvertQuote);
     setCustomer(initialCustomerDetails);
     setSelectedExistingCustomerIndex(null);
+    setCustomerValidationAttempted(false);
+    skipNextCustomerEmailLookup.current = false;
     setCustomerLookup({ loading: false, searchedEmail: "", results: [], error: "" });
     setCustomerNoResultPrefix("");
     setQuoteRef(null);
     setResumeQuoteRef(null);
     setResumeState("idle");
     setResumeError("");
+    setResumeAttempt(0);
     setPhotoFiles([]);
     setSavedMedia([]);
     setSavedPrimaryId(null);
     setPrimaryIndex(0);
     setAppliedDiscount(null);
+    setBankTransferOrderId(null);
     setPaidOrderId("");
+    setProcessingBankTransfer(false);
     setAdvanceError("");
     setCheckoutError("");
     goToStep(0);
@@ -698,7 +681,7 @@ export function AdminQuoteWizard() {
 
   return (
     <div className="min-h-screen bg-[#faf9ff] pb-6">
-      {step < 6 && resumeState !== "loading" && resumeState !== "error" && (
+      {step < 6 && resumeState !== "loading" && resumeState !== "error" && !processingBankTransfer && (
         <AdminWorkflowProgress
           step={step}
           maxAccessibleStep={maxAccessibleStep}
@@ -734,15 +717,19 @@ export function AdminQuoteWizard() {
               </Button>
             </div>
           </section>
-        ) : advancing ? (
+        ) : advancing || processingBankTransfer ? (
           <section aria-live="polite" aria-busy="true">
             <LocalLoader className="min-h-[60vh]" />
-            <p className="sr-only">Saving quote details. Please wait.</p>
+            <p className="sr-only">
+              {processingBankTransfer
+                ? "Registering bank transfer and checking payment status. Please wait."
+                : "Saving quote details. Please wait."}
+            </p>
           </section>
         ) : (
           <>
             <div className="mb-4 flex min-h-8 justify-end">
-              {quoteRef !== null && step < 6 && (
+              {quoteRef !== null && step < 6 && !processingBankTransfer && (
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-semibold text-slate-500">
                     Quote ref: <strong className="text-slate-700">{quoteRef}</strong>
@@ -878,16 +865,23 @@ export function AdminQuoteWizard() {
               />
             )}
 
-            {step === 5 && (
+            {step === 5 && !processingBankTransfer && (
               <PaymentStep
                 invoice={invoicePreview}
                 error={checkoutError}
-                submitting={checkoutState.isLoading || redirecting}
-                onContinue={submitCheckout}
+                submitting={processingBankTransfer}
+                bankTransferOrderId={bankTransferOrderId}
+                onBankTransfer={submitBankTransfer}
               />
             )}
 
-            {step === 6 && <AdminCompleteStep quoteRef={quoteRef} orderId={paidOrderId} />}
+            {step === 6 && (
+              <AdminCompleteStep
+                quoteRef={quoteRef}
+                orderId={paidOrderId}
+                onCreateAnotherQuote={startNewQuote}
+              />
+            )}
           </>
         )}
       </main>
@@ -925,7 +919,7 @@ export function AdminQuoteWizard() {
           </div>
         </div>
       )}
-      {step === 5 && !redirecting && (
+      {step === 5 && !processingBankTransfer && (
         <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-white/95 px-5 py-3 shadow-[0_-6px_18px_rgba(0,19,50,.08)] backdrop-blur">
           <div className="mx-auto max-w-312">
             <button

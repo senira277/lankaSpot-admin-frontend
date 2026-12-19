@@ -156,15 +156,18 @@ export type ValidateDiscountCodeResponse = LankaspotResponse<{
   code: string;
   discountPercentage: number;
 }>;
-export type PayhereCheckoutRequest = {
+export type CheckoutRequest = {
   quoteRef: number;
   discountCode?: string;
 };
-export type PayhereCheckoutResponse = LankaspotResponse<{
+
+export type CheckoutResponse = LankaspotResponse<{
   invoiceNumber: string;
-  actionUrl: string;
-  fields: Record<string, string>;
+  orderId: string;
+  status: string;
+  amount: number;
 }>;
+
 export type GetFunctionalGroupsResponse = LankaspotResponse<{
   functionalGroups: FunctionalGroupDTO[];
 }>;

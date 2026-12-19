@@ -4,9 +4,11 @@ import { CheckCircle2, FilePlus2, LayoutDashboard } from "lucide-react";
 export function AdminCompleteStep({
   quoteRef,
   orderId,
+  onCreateAnotherQuote,
 }: {
   quoteRef: number | null;
   orderId: string;
+  onCreateAnotherQuote: () => void;
 }) {
   return (
     <section className="mx-auto max-w-2xl rounded-2xl border border-emerald-200 bg-white p-7 text-center shadow-sm sm:p-10">
@@ -40,13 +42,14 @@ export function AdminCompleteStep({
           <LayoutDashboard size={16} aria-hidden="true" />
           Admin Hub
         </Link>
-        <Link
-          href="/admin/create-quote"
+        <button
+          type="button"
+          onClick={onCreateAnotherQuote}
           className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#ff6900] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#e96000]"
         >
           <FilePlus2 size={16} aria-hidden="true" />
           Create another quote
-        </Link>
+        </button>
       </div>
     </section>
   );
